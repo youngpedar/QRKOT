@@ -1,0 +1,21 @@
+{
+  "name": "qrkot",
+  "version": "1.0.0",
+  "description": "کیوآرکتـ / QRKOT — پول نده QR بساز .",
+  "author": "Amroody <billyphael@gmail.com>",
+  "homepage": "https://tornadobat.sbs/",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "lottie-web": "^5.12.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}

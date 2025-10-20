@@ -1,0 +1,360 @@
+import './style.css'
+import QRCode from 'qrcode'
+import lottie from 'lottie-web'
+import catQRKOT from './assets/catqrkot.json'
+
+const i18n = {
+  fa: {
+    title: 'کیوآرکتـ',
+    subtitle: 'لینکتو بزن ، کد QR بساز و دانلود کن.',
+    inputPlaceholder: 'example.com',
+    sizePrefix: 'اندازه: ',
+    sizeSuffix: ' پیکسل',
+    build: 'بساز',
+    downloadPng: 'دانلود PNG',
+    downloadSvg: 'دانلود SVG',
+    toggleLang: 'English',
+    info: 'اطلاعات',
+    about: 'درباره',
+    notePrefix: 'کد QR مثه بیمه مون میاد تو مرورگرت.',
+    alertEmpty: 'هیچی نزدی! اول لینک یا متنو بزن.',
+    errorGen: 'یه داستانی شده تو ساخت QR. دوباره بزن.'
+  },
+  en: {
+    title: 'QRKOT',
+    subtitle: 'Paste your link, build a QR, and download.',
+    inputPlaceholder: 'example.com',
+    sizePrefix: 'Size: ',
+    sizeSuffix: ' px',
+    build: 'Generate',
+    downloadPng: 'Download PNG',
+    downloadSvg: 'Download SVG',
+    toggleLang: 'فارسی',
+    info: 'Info',
+    about: 'About',
+    notePrefix: 'QR renders locally right in your browser.',
+    noteAction: '',
+    alertEmpty: 'Nothing entered! Please add a link or text first.',
+    errorGen: 'We hit an issue generating the QR. Please try again.'
+  }
+}
+
+const els = {
+  app: document.getElementById('app'),
+  subtitle: document.getElementById('subtitle'),
+  urlInput: document.getElementById('urlInput'),
+  sizeInput: document.getElementById('sizeInput'),
+  sizeLabelWrap: document.getElementById('sizeLabelWrap'),
+  sizeLabel: document.getElementById('sizeLabel'),
+  sizePrefix: document.getElementById('sizePrefix'),
+  sizeSuffix: document.getElementById('sizeSuffix'),
+  generateBtn: document.getElementById('generateBtn'),
+  downloadPng: document.getElementById('downloadPng'),
+  downloadSvg: document.getElementById('downloadSvg'),
+  qrContainer: document.getElementById('qrContainer'),
+  note: document.getElementById('note'),
+  noteLinkWrap: document.getElementById('noteLinkWrap'),
+  toggleLang: document.getElementById('toggleLang'),
+  openInfoBottom: document.getElementById('openInfoBottom'),
+  infoModal: document.getElementById('infoModal'),
+  closeInfo: document.getElementById('closeInfo'),
+  appVersion: document.getElementById('appVersion'),
+  lottieTitle: document.getElementById('lottieTitle'),
+  lottieCat: document.getElementById('lottieCat'),
+  brandName: document.getElementById('brandName'),
+};
+let lang = (localStorage.getItem('lang') || 'fa')
+let titleAnim = null;
+let catAnim = null;
+
+async function loadTitleAnimation() {
+  if (!els.lottieTitle) return
+  // Prefer modern text for English; disable animated title
+  if (lang === 'en') {
+    if (titleAnim) { try { titleAnim.destroy() } catch {} titleAnim = null }
+    els.lottieTitle.innerHTML = ''
+    els.lottieTitle.style.display = 'none'
+    if (els.brandName) els.brandName.style.opacity = '1'
+    return
+  }
+  // Persian: load animated title, hide text when ready
+  if (titleAnim) {
+    try { titleAnim.destroy() } catch {}
+    titleAnim = null
+  }
+  if (els.brandName) els.brandName.style.opacity = '1'
+  try {
+    const rect = els.lottieTitle.getBoundingClientRect()
+    console.info('[title] container', { w: rect.width, h: rect.height, lang })
+  } catch {}
+  els.lottieTitle.style.display = 'inline-block'
+  const path = '/title-fa.json'
+  try {
+    const res = await fetch(path, { cache: 'no-store' })
+    if (!res.ok) throw new Error(`fetch failed ${res.status}`)
+    const data = await res.json()
+    titleAnim = lottie.loadAnimation({
+      container: els.lottieTitle,
+      renderer: 'svg',
+      loop: true,
+      autoplay: true,
+      animationData: data
+    })
+    // Debug: lifecycle events
+    try {
+      titleAnim.addEventListener('DOMLoaded', () => console.log('[title] DOMLoaded', { lang }))
+      titleAnim.addEventListener('data_ready', () => {
+        console.log('[title] data_ready', { lang })
+        if (els.brandName) els.brandName.style.opacity = '0'
+      })
+      titleAnim.addEventListener('data_failed', () => {
+        console.error('[title] data_failed', { lang })
+        if (els.brandName) els.brandName.style.opacity = '1'
+      })
+      titleAnim.addEventListener('loaded_images', () => console.log('[title] loaded_images'))
+      titleAnim.addEventListener('loopComplete', () => console.log('[title] loopComplete'))
+      titleAnim.addEventListener('complete', () => console.log('[title] complete'))
+    } catch {}
+  } catch (err) {
+    console.error('[title] fetch failed', err)
+    if (els.brandName) els.brandName.style.opacity = '1'
+    els.lottieTitle.style.display = 'none'
+  }
+}
+
+async function loadCatAnimation() {
+  if (!els.lottieCat) return
+  try {
+    if (catAnim) {
+      try { catAnim.destroy() } catch (_) {}
+      catAnim = null
+    }
+    catAnim = lottie.loadAnimation({
+      container: els.lottieCat,
+      renderer: 'svg',
+      loop: true,
+      autoplay: true,
+      animationData: catQRKOT,
+    })
+    catAnim.addEventListener('data_ready', () => {
+      console.log('cat ready (import)')
+      els.lottieCat.style.display = 'inline-block'
+    })
+    catAnim.addEventListener('data_failed', async () => {
+      console.warn('cat failed (import), trying /cat.json fallback')
+      try {
+        const resp = await fetch('/cat.json', { cache: 'no-store' })
+        if (!resp.ok) throw new Error('fallback fetch failed')
+        const data2 = await resp.json()
+        try { catAnim.destroy() } catch (_) {}
+        catAnim = lottie.loadAnimation({
+          container: els.lottieCat,
+          renderer: 'svg',
+          loop: true,
+          autoplay: true,
+          animationData: data2,
+        })
+        catAnim.addEventListener('data_ready', () => {
+          console.log('cat fallback ready')
+          els.lottieCat.style.display = 'inline-block'
+        })
+        catAnim.addEventListener('data_failed', () => {
+          console.error('cat fallback failed')
+          els.lottieCat.style.display = 'none'
+        })
+      } catch (e2) {
+        console.error('cat fallback load error', e2)
+        els.lottieCat.style.display = 'none'
+      }
+    })
+  } catch (err) {
+    console.error('cat load error', err)
+    if (els.lottieCat) els.lottieCat.style.display = 'none'
+  }
+}
+
+function applyLang() {
+  const text = i18n[lang]
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
+  document.documentElement.lang = lang === 'fa' ? 'fa' : 'en'
+  document.title = text.title
+  // SEO: update meta tags per language
+  const md = document.querySelector('meta[name="description"]')
+  if (md) md.setAttribute('content', text.subtitle)
+  const ogt = document.querySelector('meta[property="og:title"]')
+  if (ogt) ogt.setAttribute('content', text.title)
+  const ogd = document.querySelector('meta[property="og:description"]')
+  if (ogd) ogd.setAttribute('content', text.subtitle)
+  const twt = document.querySelector('meta[name="twitter:title"]')
+  if (twt) twt.setAttribute('content', text.title)
+  const twd = document.querySelector('meta[name="twitter:description"]')
+  if (twd) twd.setAttribute('content', text.subtitle)
+  // UI text
+  els.subtitle.textContent = text.subtitle
+  els.urlInput.placeholder = text.inputPlaceholder
+  els.sizePrefix.textContent = text.sizePrefix
+  els.sizeSuffix.textContent = text.sizeSuffix
+  els.generateBtn.textContent = text.build
+  els.downloadPng.textContent = text.downloadPng
+  els.downloadSvg.textContent = text.downloadSvg
+  els.toggleLang.textContent = text.toggleLang
+  els.openInfoBottom.textContent = text.about
+  if (els.brandName) els.brandName.textContent = text.title
+  // Do not change custom note text
+  loadTitleAnimation()
+  loadCatAnimation()
+}
+
+function normalizeInput(value) {
+  const v = value.trim()
+  if (!v) return ''
+  const hasScheme = /^(https?:|ftp:|file:|mailto:|tel:)/i.test(v)
+  const startsWithWww = /^www\./i.test(v)
+  const looksLikeDomain = /^(?:[\w-]+\.)+[\w-]{2,}(?:[/:?#].*)?$/i.test(v)
+  if (!hasScheme && (startsWithWww || looksLikeDomain)) {
+    return `https://${v}`
+  }
+  return v
+}
+
+function clearQR() {
+  els.qrContainer.innerHTML = ''
+  els.downloadPng.disabled = true
+  els.downloadSvg.disabled = true
+}
+
+async function generateQR(text, size) {
+  clearQR()
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  try {
+    await QRCode.toCanvas(canvas, text, { width: size, margin: 2 })
+    els.qrContainer.appendChild(canvas)
+    els.downloadPng.disabled = false
+    els.downloadSvg.disabled = false
+  } catch (e) {
+    const t = i18n[lang]
+    alert(t.errorGen)
+    console.error(e)
+  }
+}
+
+function downloadCanvasAsPng(filename = 'qr.png') {
+  const canvas = els.qrContainer.querySelector('canvas')
+  if (!canvas) return
+  const link = document.createElement('a')
+  link.download = filename
+  link.href = canvas.toDataURL('image/png')
+  link.click()
+}
+
+async function downloadAsSvg(filename = 'qr.svg', text, size) {
+  try {
+    const svgString = await QRCode.toString(text, { type: 'svg', width: size, margin: 2 })
+    const blob = new Blob([svgString], { type: 'image/svg+xml' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 500)
+  } catch (e) {
+    const t = i18n[lang]
+    alert(t.errorGen)
+    console.error(e)
+  }
+}
+
+// Form submit
+const form = document.getElementById('qrForm')
+form.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const textRaw = els.urlInput.value
+  const text = normalizeInput(textRaw)
+  const size = parseInt(els.sizeInput.value, 10) || 256
+  const t = i18n[lang]
+  if (!text) {
+    alert(t.alertEmpty)
+    return
+  }
+  await generateQR(text, size)
+  if (els.noteLinkWrap) {
+    els.noteLinkWrap.innerHTML = ''
+    const noteLink = document.createElement('a')
+    noteLink.href = text
+    noteLink.textContent = text
+    noteLink.target = '_blank'
+    noteLink.rel = 'noopener noreferrer'
+    els.noteLinkWrap.appendChild(noteLink)
+  }
+})
+
+// Size slider
+els.sizeInput.addEventListener('input', (e) => {
+  els.sizeLabel.textContent = e.target.value
+})
+
+// Allow manual pixel entry by tapping the size label area
+if (els.sizeLabelWrap) {
+  els.sizeLabelWrap.addEventListener('click', () => {
+    const current = parseInt(els.sizeInput.value, 10) || 256
+    const min = parseInt(els.sizeInput.min || '128', 10)
+    const max = parseInt(els.sizeInput.max || '1024', 10)
+    const step = parseInt(els.sizeInput.step || '1', 10)
+    const promptMsg = `${i18n[lang].sizePrefix}${current}${i18n[lang].sizeSuffix}`
+    const raw = window.prompt(promptMsg, String(current))
+    if (raw == null) return
+    const num = parseInt(String(raw).replace(/[^0-9]/g, ''), 10)
+    if (!Number.isFinite(num)) return
+    let clamped = Math.max(min, Math.min(max, num))
+    if (step > 1) {
+      clamped = Math.round(clamped / step) * step
+      clamped = Math.max(min, Math.min(max, clamped))
+    }
+    els.sizeInput.value = String(clamped)
+    els.sizeLabel.textContent = String(clamped)
+    // Notify any listeners relying on change
+    els.sizeInput.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+// Downloads
+els.downloadPng.addEventListener('click', () => downloadCanvasAsPng('qr.png'))
+els.downloadSvg.addEventListener('click', () => {
+  const text = normalizeInput(els.urlInput.value)
+  const size = parseInt(els.sizeInput.value, 10) || 256
+  if (!text) return
+  downloadAsSvg('qr.svg', text, size)
+})
+
+// Language toggle
+els.toggleLang.addEventListener('click', () => {
+  lang = lang === 'fa' ? 'en' : 'fa'
+  localStorage.setItem('lang', lang)
+  applyLang()
+})
+
+// Info modal (only footer trigger)
+function openModal() { els.infoModal.classList.remove('hidden') }
+function closeModal() { els.infoModal.classList.add('hidden') }
+els.openInfoBottom.addEventListener('click', openModal)
+els.closeInfo.addEventListener('click', closeModal)
+
+// Version from package.json if available
+fetch('/package.json')
+  .then(r => r.ok ? r.json() : { version: '1.0.0' })
+  .then(pkg => { if (els.appVersion) els.appVersion.textContent = pkg.version || '1.0.0' })
+  .catch(() => {})
+
+applyLang()
+
+window.addEventListener('DOMContentLoaded', () => {
+  // Initial cat load
+  loadCatAnimation();
+  // Register service worker for PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('SW registration failed', err)
+    })
+  }
+});

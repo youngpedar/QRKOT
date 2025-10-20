@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>کیوآرکتـ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Vazirmatn:wght@600;700;800&display=swap" rel="stylesheet">
+    <meta name="description" content="لینکتو بزن ، کد QR بساز و دانلود کن.">
+    <meta name="robots" content="index,follow">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="کیوآرکتـ">
+    <meta property="og:description" content="لینکتو بزن ، کد QR بساز و دانلود کن.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="کیوآرکتـ">
+    <meta name="twitter:description" content="لینکتو بزن ، کد QR بساز و دانلود کن.">
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#000000" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div id="lottieTitle" aria-hidden="true"></div>
+          <h1 id="brandName" class="brand-name">کیوآرکتـ</h1>
+          <div id="lottieCat" aria-hidden="true"></div>
+        </div>
+        <div class="actions-top">
+          <button id="toggleLang" type="button">English</button>
+        </div>
+      </header>
+
+      <p id="subtitle" class="lead">لینکتو بزن ، کد QR بساز و دانلود کن.</p>
+
+      <section class="card-ui">
+        <form id="qrForm">
+          <input id="urlInput" class="input" type="text" placeholder="example.com" required />
+          <label for="sizeInput" id="sizeLabelWrap" class="label">
+            <span id="sizePrefix">اندازه: </span><span id="sizeLabel">256</span><span id="sizeSuffix"> پیکسل</span>
+          </label>
+          <input id="sizeInput" class="range" type="range" min="128" max="1024" step="32" value="256" />
+          <div class="buttons">
+            <button id="generateBtn" class="btn primary" type="submit">بساز</button>
+            <button id="downloadPng" class="btn" type="button" disabled>دانلود PNG</button>
+            <button id="downloadSvg" class="btn" type="button" disabled>دانلود SVG</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="qrContainer" class="qr"></div>
+      <small class="note" id="note">جای تبلیغ</small>
+      <div id="noteLinkWrap" class="note-link"></div>
+
+      <footer class="footer">
+        <button id="openInfoBottom" class="linklike" type="button">درباره</button>
+      </footer>
+
+      <div id="infoModal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-content">
+          <h2>درباره برنامه</h2>
+          <p><strong>نام:</strong> <span class="mono">کیوآرکتـ / QRKOT</span></p>
+          <p><strong>سازنده:</strong> Amroody</p>
+          <p><strong>ایمیل:</strong> <a href="mailto:billyphael@gmail.com">billyphael@gmail.com</a></p>
+          <p><strong>نسخه:</strong> <span id="appVersion">1.0.0</span></p>
+          <p class="small">این برنامه برای اعتراض به پولی بودن برنامه های ساخت کیوآر ساخته شده است.</p>
+          <div class="modal-actions">
+            <button id="closeInfo" class="btn">بستن</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
