@@ -72,6 +72,12 @@ let catAnim = null;
 let liked = (localStorage.getItem('qrkot_like_v1') === '1')
 let deviceId = getDeviceId()
 let likeCountVal = null
+// Use a local cache as a graceful fallback when network is blocked
+const LIKE_CACHE_KEY = 'qrkot_like_count_cache_v1'
+const cachedCountRaw = localStorage.getItem(LIKE_CACHE_KEY)
+if (cachedCountRaw != null && !Number.isNaN(Number(cachedCountRaw))) {
+  likeCountVal = Number(cachedCountRaw)
+}
 const LIKE_NS = (typeof window !== 'undefined' && window.__LIKE_NAMESPACE) ? window.__LIKE_NAMESPACE : (typeof location !== 'undefined' ? (location.host || 'qrkot') : 'qrkot')
 const LIKE_KEY = (typeof window !== 'undefined' && window.__LIKE_KEY) ? window.__LIKE_KEY : 'likes'
 const COUNTAPI_BASE = 'https://api.countapi.xyz'
@@ -402,27 +408,32 @@ window.addEventListener('DOMContentLoaded', () => {
 async function ensureLikeCounter() {
   try {
     const url = `${COUNTAPI_BASE}/create?namespace=${encodeURIComponent(LIKE_NS)}&key=${encodeURIComponent(LIKE_KEY)}&value=0`
-    await fetch(url, { method: 'GET', cache: 'no-store' })
+    await timedFetch(url, { method: 'GET', cache: 'no-store' }, 4000)
   } catch {}
 }
 
 async function fetchLikeCount() {
   try {
     const url = `${COUNTAPI_BASE}/get/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
-    const res = await fetch(url, { cache: 'no-store' })
+    const res = await timedFetch(url, { cache: 'no-store' }, 4000)
     if (res.ok) {
       const data = await res.json()
-      likeCountVal = (typeof data.value === 'number') ? data.value : likeCountVal
+      if (typeof data.value === 'number') {
+        likeCountVal = data.value
+        try { localStorage.setItem(LIKE_CACHE_KEY, String(likeCountVal)) } catch {}
+      }
     }
   } catch (e) {
     console.warn('like count fetch failed', e)
+    // Keep whatever cached value we have; if none, show 0 to avoid a blank UI
+    if (likeCountVal == null) likeCountVal = 0
   }
 }
 
 async function incrementLikeCount() {
   try {
     const url = `${COUNTAPI_BASE}/hit/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
-    const res = await fetch(url, { cache: 'no-store' })
+    const res = await timedFetch(url, { cache: 'no-store' }, 4000)
     if (res.ok) {
       const data = await res.json()
       likeCountVal = (typeof data.value === 'number') ? data.value : (likeCountVal != null ? likeCountVal + 1 : 1)
@@ -432,12 +443,22 @@ async function incrementLikeCount() {
   } catch (e) {
     console.warn('like count increment failed', e)
     likeCountVal = (likeCountVal != null ? likeCountVal + 1 : 1)
+  } finally {
+    try { localStorage.setItem(LIKE_CACHE_KEY, String(likeCountVal ?? 0)) } catch {}
   }
 }
 
 function renderLikeCount() {
   if (els.likeCount) {
-    const v = (likeCountVal == null) ? '—' : String(likeCountVal)
+    const v = (likeCountVal == null) ? '0' : String(likeCountVal)
     els.likeCount.textContent = v
   }
+}
+
+// Small helper to add timeouts to fetch calls so UI stays responsive
+function timedFetch(resource, options = {}, timeoutMs = 5000) {
+  const controller = new AbortController()
+  const id = setTimeout(() => controller.abort(), timeoutMs)
+  return fetch(resource, { ...options, signal: controller.signal })
+    .finally(() => clearTimeout(id))
 }
