@@ -248,6 +248,27 @@ html[dir="rtl"] .brand { margin-left: 0; margin-right: auto; }
   box-shadow: 0 20px 40px rgba(2,6,23,0.18);
   padding: 20px;
 }
+/* Inline like button (Instagram-style icon) */
+.like-inline { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 6px; }
+.like-btn-inline {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.like-btn-inline svg { display: block; }
+.like-btn-inline .heart-outline { stroke: #475569; }
+.like-btn-inline .heart-fill { fill: transparent; transition: transform 120ms ease, fill 160ms ease; transform-origin: center; }
+.like-btn-inline:hover .heart-outline { stroke: #334155; }
+.like-btn-inline.is-liked .heart-fill { fill: #ed4956; animation: like-pop 180ms ease; }
+.like-btn-inline.is-liked .heart-outline { stroke: #ed4956; }
+.like-btn-inline:disabled { opacity: 0.6; cursor: default; }
+.like-count { font-weight: 700; color: #334155; min-width: 18px; text-align: start; }
+@keyframes like-pop { 0% { transform: scale(0.85); } 100% { transform: scale(1); } }
 .modal-content h2 { margin-top: 0; }
 .modal-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
 

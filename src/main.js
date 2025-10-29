@@ -1,4 +1,5 @@
 import './style.css'
+import { initAnalytics, track, getDeviceId } from './analytics.js'
 import QRCode from 'qrcode'
 import lottie from 'lottie-web'
 import catQRKOT from './assets/catqrkot.json'
@@ -62,10 +63,22 @@ const els = {
   lottieTitle: document.getElementById('lottieTitle'),
   lottieCat: document.getElementById('lottieCat'),
   brandName: document.getElementById('brandName'),
+  likeBtn: document.getElementById('likeBtn'),
+  likeCount: document.getElementById('likeCount'),
 };
 let lang = (localStorage.getItem('lang') || 'fa')
 let titleAnim = null;
 let catAnim = null;
+let liked = (localStorage.getItem('qrkot_like_v1') === '1')
+let deviceId = getDeviceId()
+let likeCountVal = null
+const LIKE_NS = (typeof window !== 'undefined' && window.__LIKE_NAMESPACE) ? window.__LIKE_NAMESPACE : (typeof location !== 'undefined' ? (location.host || 'qrkot') : 'qrkot')
+const LIKE_KEY = (typeof window !== 'undefined' && window.__LIKE_KEY) ? window.__LIKE_KEY : 'likes'
+const COUNTAPI_BASE = 'https://api.countapi.xyz'
+
+// Initialize analytics and track page view
+initAnalytics()
+track('page_view', { lang, ua: navigator.userAgent })
 
 async function loadTitleAnimation() {
   if (!els.lottieTitle) return
@@ -232,7 +245,7 @@ async function generateQR(text, size) {
     await QRCode.toCanvas(canvas, text, { width: size, margin: 2 })
     els.qrContainer.appendChild(canvas)
     els.downloadPng.disabled = false
-    els.downloadSvg.disabled = false
+  els.downloadSvg.disabled = false
   } catch (e) {
     const t = i18n[lang]
     alert(t.errorGen)
@@ -340,6 +353,27 @@ function closeModal() { els.infoModal.classList.add('hidden') }
 els.openInfoBottom.addEventListener('click', openModal)
 els.closeInfo.addEventListener('click', closeModal)
 
+// Like button logic (one like per device)
+if (els.likeBtn) {
+  const updateLikeUI = () => {
+    els.likeBtn.classList.toggle('is-liked', liked)
+    els.likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false')
+    els.likeBtn.title = liked ? (lang === 'fa' ? 'پسندیدی' : 'Liked') : (lang === 'fa' ? 'پسند' : 'Like')
+    if (liked) {
+      els.likeBtn.disabled = true
+    }
+  }
+  updateLikeUI()
+  els.likeBtn.addEventListener('click', () => {
+    if (liked) return
+    liked = true
+    localStorage.setItem('qrkot_like_v1', '1')
+    updateLikeUI()
+    try { track('like', { lang, deviceId }) } catch {}
+    incrementLikeCount().then(renderLikeCount)
+  })
+}
+
 // Version from package.json if available
 fetch('/package.json')
   .then(r => r.ok ? r.json() : { version: '1.0.0' })
@@ -358,3 +392,52 @@ window.addEventListener('DOMContentLoaded', () => {
     })
   }
 });
+
+// Initialize and show like count
+(async () => {
+  await ensureLikeCounter()
+  await fetchLikeCount()
+  renderLikeCount()
+})();
+async function ensureLikeCounter() {
+  try {
+    const url = `${COUNTAPI_BASE}/create?namespace=${encodeURIComponent(LIKE_NS)}&key=${encodeURIComponent(LIKE_KEY)}&value=0`
+    await fetch(url, { method: 'GET', cache: 'no-store' })
+  } catch {}
+}
+
+async function fetchLikeCount() {
+  try {
+    const url = `${COUNTAPI_BASE}/get/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
+    const res = await fetch(url, { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      likeCountVal = (typeof data.value === 'number') ? data.value : likeCountVal
+    }
+  } catch (e) {
+    console.warn('like count fetch failed', e)
+  }
+}
+
+async function incrementLikeCount() {
+  try {
+    const url = `${COUNTAPI_BASE}/hit/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
+    const res = await fetch(url, { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      likeCountVal = (typeof data.value === 'number') ? data.value : (likeCountVal != null ? likeCountVal + 1 : 1)
+    } else {
+      likeCountVal = (likeCountVal != null ? likeCountVal + 1 : 1)
+    }
+  } catch (e) {
+    console.warn('like count increment failed', e)
+    likeCountVal = (likeCountVal != null ? likeCountVal + 1 : 1)
+  }
+}
+
+function renderLikeCount() {
+  if (els.likeCount) {
+    const v = (likeCountVal == null) ? '—' : String(likeCountVal)
+    els.likeCount.textContent = v
+  }
+}
