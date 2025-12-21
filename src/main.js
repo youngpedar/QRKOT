@@ -506,20 +506,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // Initialize and show like count
 (async () => {
-  await ensureLikeCounter()
+  // await ensureLikeCounter() // No longer needed for our own backend
   await fetchLikeCount()
   renderLikeCount()
 })();
 async function ensureLikeCounter() {
-  try {
-    const url = `${COUNTAPI_BASE}/create?namespace=${encodeURIComponent(LIKE_NS)}&key=${encodeURIComponent(LIKE_KEY)}&value=0`
-    await timedFetch(url, { method: 'GET', cache: 'no-store' }, 4000)
-  } catch {}
+  // Deprecated
 }
 
 async function fetchLikeCount() {
   try {
-    const url = `${COUNTAPI_BASE}/get/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
+    const url = API_BASE
     const res = await timedFetch(url, { cache: 'no-store' }, 4000)
     if (res.ok) {
       const data = await res.json()
@@ -537,7 +534,7 @@ async function fetchLikeCount() {
 
 async function incrementLikeCount() {
   try {
-    const url = `${COUNTAPI_BASE}/hit/${encodeURIComponent(LIKE_NS)}/${encodeURIComponent(LIKE_KEY)}`
+    const url = `${API_BASE}/hit`
     const res = await timedFetch(url, { cache: 'no-store' }, 4000)
     if (res.ok) {
       const data = await res.json()
