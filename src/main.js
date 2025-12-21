@@ -19,7 +19,17 @@ const i18n = {
     about: 'درباره',
     notePrefix: 'کد QR مثه بیمه مون میاد تو مرورگرت.',
     alertEmpty: 'هیچی نزدی! اول لینک یا متنو بزن.',
-    errorGen: 'یه داستانی شده تو ساخت QR. دوباره بزن.'
+    errorGen: 'یه داستانی شده تو ساخت QR. دوباره بزن.',
+    // Tabs & Contact
+    tabUrl: 'لینک / متن',
+    tabContact: 'مخاطب',
+    contactFn: 'نام',
+    contactLn: 'نام خانوادگی',
+    contactOrg: 'سازمان / شرکت',
+    contactTitle: 'عنوان شغلی',
+    contactTel: 'شماره تماس',
+    contactEmail: 'ایمیل',
+    contactUrl: 'وب‌سایت'
   },
   en: {
     title: 'QRKOT',
@@ -36,7 +46,17 @@ const i18n = {
     notePrefix: 'QR renders locally right in your browser.',
     noteAction: '',
     alertEmpty: 'Nothing entered! Please add a link or text first.',
-    errorGen: 'We hit an issue generating the QR. Please try again.'
+    errorGen: 'We hit an issue generating the QR. Please try again.',
+    // Tabs & Contact
+    tabUrl: 'Link / Text',
+    tabContact: 'Contact',
+    contactFn: 'First Name',
+    contactLn: 'Last Name',
+    contactOrg: 'Organization',
+    contactTitle: 'Job Title',
+    contactTel: 'Phone Number',
+    contactEmail: 'Email',
+    contactUrl: 'Website'
   }
 }
 
@@ -44,6 +64,20 @@ const els = {
   app: document.getElementById('app'),
   subtitle: document.getElementById('subtitle'),
   urlInput: document.getElementById('urlInput'),
+  // Tabs
+  tabUrl: document.getElementById('tabUrl'),
+  tabContact: document.getElementById('tabContact'),
+  typeUrl: document.getElementById('typeUrl'),
+  typeContact: document.getElementById('typeContact'),
+  // Contact Inputs
+  contactFn: document.getElementById('contactFn'),
+  contactLn: document.getElementById('contactLn'),
+  contactOrg: document.getElementById('contactOrg'),
+  contactTitle: document.getElementById('contactTitle'),
+  contactTel: document.getElementById('contactTel'),
+  contactEmail: document.getElementById('contactEmail'),
+  contactUrl: document.getElementById('contactUrl'),
+  
   sizeInput: document.getElementById('sizeInput'),
   sizeLabelWrap: document.getElementById('sizeLabelWrap'),
   sizeLabel: document.getElementById('sizeLabel'),
@@ -67,6 +101,7 @@ const els = {
   likeCount: document.getElementById('likeCount'),
 };
 let lang = (localStorage.getItem('lang') || 'fa')
+let currentType = 'typeUrl' // 'typeUrl' or 'typeContact'
 let titleAnim = null;
 let catAnim = null;
 let liked = (localStorage.getItem('qrkot_like_v1') === '1')
@@ -219,6 +254,17 @@ function applyLang() {
   els.toggleLang.textContent = text.toggleLang
   els.openInfoBottom.textContent = text.about
   if (els.brandName) els.brandName.textContent = text.title
+  // Tabs & Contact
+  if (els.tabUrl) els.tabUrl.textContent = text.tabUrl
+  if (els.tabContact) els.tabContact.textContent = text.tabContact
+  if (els.contactFn) els.contactFn.placeholder = text.contactFn
+  if (els.contactLn) els.contactLn.placeholder = text.contactLn
+  if (els.contactOrg) els.contactOrg.placeholder = text.contactOrg
+  if (els.contactTitle) els.contactTitle.placeholder = text.contactTitle
+  if (els.contactTel) els.contactTel.placeholder = text.contactTel
+  if (els.contactEmail) els.contactEmail.placeholder = text.contactEmail
+  if (els.contactUrl) els.contactUrl.placeholder = text.contactUrl
+
   // Do not change custom note text
   loadTitleAnimation()
   loadCatAnimation()
@@ -285,27 +331,86 @@ async function downloadAsSvg(filename = 'qr.svg', text, size) {
   }
 }
 
+// Tabs logic
+function switchTab(type) {
+  currentType = type
+  // Update buttons
+  if (els.tabUrl) els.tabUrl.classList.toggle('active', type === 'typeUrl')
+  if (els.tabContact) els.tabContact.classList.toggle('active', type === 'typeContact')
+  // Update content
+  if (els.typeUrl) els.typeUrl.classList.toggle('hidden', type !== 'typeUrl')
+  if (els.typeContact) els.typeContact.classList.toggle('hidden', type !== 'typeContact')
+  // Require URL input only if visible
+  if (els.urlInput) els.urlInput.required = (type === 'typeUrl')
+}
+
+if (els.tabUrl) els.tabUrl.addEventListener('click', () => switchTab('typeUrl'))
+if (els.tabContact) els.tabContact.addEventListener('click', () => switchTab('typeContact'))
+
+function getQRData() {
+  if (currentType === 'typeUrl') {
+    return normalizeInput(els.urlInput.value)
+  } else if (currentType === 'typeContact') {
+    const fn = (els.contactFn.value || '').trim()
+    const ln = (els.contactLn.value || '').trim()
+    const org = (els.contactOrg.value || '').trim()
+    const title = (els.contactTitle.value || '').trim()
+    const tel = (els.contactTel.value || '').trim()
+    const email = (els.contactEmail.value || '').trim()
+    const urlRaw = (els.contactUrl.value || '').trim()
+    const url = urlRaw ? normalizeInput(urlRaw) : ''
+
+    if (!fn && !ln && !org && !tel && !email && !url) {
+      return ''
+    }
+
+    const parts = [
+      'BEGIN:VCARD',
+      'VERSION:3.0'
+    ]
+    if (fn || ln) {
+      parts.push(`N:${ln};${fn};;;`)
+      parts.push(`FN:${fn} ${ln}`.trim())
+    }
+    if (org) parts.push(`ORG:${org}`)
+    if (title) parts.push(`TITLE:${title}`)
+    if (tel) parts.push(`TEL;TYPE=CELL:${tel}`)
+    if (email) parts.push(`EMAIL:${email}`)
+    if (url) parts.push(`URL:${url}`)
+    
+    parts.push('END:VCARD')
+    return parts.join('\n')
+  }
+  return ''
+}
+
 // Form submit
 const form = document.getElementById('qrForm')
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
-  const textRaw = els.urlInput.value
-  const text = normalizeInput(textRaw)
   const size = parseInt(els.sizeInput.value, 10) || 256
   const t = i18n[lang]
-  if (!text) {
+  
+  const finalData = getQRData()
+
+  if (!finalData) {
     alert(t.alertEmpty)
     return
   }
-  await generateQR(text, size)
+  
+  await generateQR(finalData, size)
+  
+  // Show link/text note only for URL type
   if (els.noteLinkWrap) {
     els.noteLinkWrap.innerHTML = ''
-    const noteLink = document.createElement('a')
-    noteLink.href = text
-    noteLink.textContent = text
-    noteLink.target = '_blank'
-    noteLink.rel = 'noopener noreferrer'
-    els.noteLinkWrap.appendChild(noteLink)
+    if (currentType === 'typeUrl') {
+      const noteLink = document.createElement('a')
+      noteLink.href = finalData
+      noteLink.textContent = finalData
+      noteLink.target = '_blank'
+      noteLink.rel = 'noopener noreferrer'
+      els.noteLinkWrap.appendChild(noteLink)
+    }
   }
 })
 
@@ -340,7 +445,7 @@ if (els.sizeLabelWrap) {
 // Downloads
 els.downloadPng.addEventListener('click', () => downloadCanvasAsPng('qr.png'))
 els.downloadSvg.addEventListener('click', () => {
-  const text = normalizeInput(els.urlInput.value)
+  const text = getQRData()
   const size = parseInt(els.sizeInput.value, 10) || 256
   if (!text) return
   downloadAsSvg('qr.svg', text, size)

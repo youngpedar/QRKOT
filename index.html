@@ -9,6 +9,11 @@
       gtag('js', new Date());
       gtag('config', 'G-KNFHB7MYDS');
     </script>
+    <script>
+      // Force like counter to use production namespace so dev shows real likes
+      window.__LIKE_NAMESPACE = 'qrkot.top';
+      window.__LIKE_KEY = 'likes';
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/catlays.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -133,8 +138,25 @@
       <p id="subtitle" class="lead">لینکتو بزن ، کد QR بساز و دانلود کن.</p>
 
       <section class="card-ui">
+        <div class="tabs">
+          <button type="button" class="tab active" data-target="typeUrl" id="tabUrl">لینک / متن</button>
+          <button type="button" class="tab" data-target="typeContact" id="tabContact">مخاطب</button>
+        </div>
         <form id="qrForm">
-          <input id="urlInput" class="input" type="text" placeholder="example.com" required />
+          <div id="typeUrl" class="tab-content">
+            <input id="urlInput" class="input" type="text" placeholder="example.com" required />
+          </div>
+          <div id="typeContact" class="tab-content hidden">
+            <div class="contact-grid">
+              <input id="contactFn" class="input" type="text" placeholder="نام" />
+              <input id="contactLn" class="input" type="text" placeholder="نام خانوادگی" />
+              <input id="contactOrg" class="input" type="text" placeholder="سازمان / شرکت" />
+              <input id="contactTitle" class="input" type="text" placeholder="عنوان شغلی" />
+              <input id="contactTel" class="input" type="tel" placeholder="شماره تماس" />
+              <input id="contactEmail" class="input" type="email" placeholder="ایمیل" />
+              <input id="contactUrl" class="input" type="url" placeholder="وب‌سایت" />
+            </div>
+          </div>
           <label for="sizeInput" id="sizeLabelWrap" class="label">
             <span id="sizePrefix">اندازه: </span><span id="sizeLabel">256</span><span id="sizeSuffix"> پیکسل</span>
           </label>
